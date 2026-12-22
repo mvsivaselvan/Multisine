@@ -28,7 +28,7 @@
 
 #if defined(__LABVIEW) || defined(__PYCLIB)
 MSIN_EXPORT long msingen(unsigned long numFFTpoints, unsigned long numFreq,
-	double multisinex[]);
+	double multisinex[], const double ampv[]);
 #endif
 void vectorCopy(double *vec1, double *vec2, unsigned long n);
 double interpolate_clx(double crx);
@@ -38,7 +38,7 @@ double sign(double x);
 
 #if defined(__LABVIEW) || defined(__PYCLIB)
 MSIN_EXPORT long msingen(unsigned long numFFTpoints, unsigned long numFreq,
-	double multisinex[])
+	double multisinex[], const double ampv[])
 #endif
 #ifdef __MATLAB
 void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
@@ -49,7 +49,6 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 	unsigned long numFreq = (unsigned long)mxGetScalar(prhs[1]);
 #endif
 
-	double *ampv;               /* Amplitude vector */
 	double *cx;                 /* Vector of complex amplitudes;
 						           Storage of complex numbers: cx is a vector of length 2*numFreq;
 						           then cx[2*i] = Re(cx[i]) and cx[2*i+1] = Im(cx[i]); */
@@ -70,8 +69,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 // In LabVIEW, this array gets allocated in the LabVIEW part
 #ifdef __MATLAB
 	double *multisinex;
+	const double *ampv;         /* Caller-supplied amplitude vector, length numFreq */
 	plhs[0] = mxCreateDoubleMatrix(1, numFFTpoints, mxREAL);
 	multisinex = mxGetPr(plhs[0]);
+	ampv = mxGetPr(prhs[2]);
 #endif
 
 	/* DEBUG STUFF
@@ -81,15 +82,9 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 	char dbgstr[80];
 	FILE *dbgfile1; */
 
-	/* Setup Frequency and desired amplitude vectors */
-	/* ampv = (double *)malloc(numFreq*sizeof(double)); */
-#ifdef __LABVIEW
-	ampv = (double *)AZNewPtr(numFreq*sizeof(double));
-#endif
-#if defined(__MATLAB) || defined(__PYCLIB)
-	ampv = (double *)malloc(numFreq*sizeof(double));
-#endif
-	for (i=0; i<numFreq; i++) ampv[i] = 1.0;
+	/* Desired amplitude vector ampv[] is supplied by the caller (length numFreq);
+	   see the mexFunction prhs[2] read above for __MATLAB, or the ampv[] parameter
+	   for __PYCLIB/__LABVIEW. This function does not own that memory. */
 
 	/* Create initial vector is complex amplitudes */
 	/* cx = (double *)malloc(2*numFreq*sizeof(double));
@@ -224,14 +219,12 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 	getTimeFunction(cxopt, numFreq, multisinex, numFFTpoints, &crx);
 	for (i=0; i<numFFTpoints; i++) multisinex[i]/=crx;
 
-	/* Clean up */
+	/* Clean up (ampv is caller-owned; not freed here) */
 #ifdef __LABVIEW
-    AZDisposePtr(ampv);
 	AZDisposePtr(cx);
 	AZDisposePtr(cxopt);
 #endif
 #if defined(__MATLAB) || defined(__PYCLIB)
-    free(ampv);
     free(cx);
     free(cxopt);
 #endif

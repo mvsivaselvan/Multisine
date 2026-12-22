@@ -1,6 +1,6 @@
 function [t, wmsin] = WindowedMsinGen(numFFTpoints, nFreq, ...
                                       nWindows, nRampSamples, scale, ...
-                                      sampleRate, csvFileName)
+                                      sampleRate, csvFileName, amplitudes)
 
 % numFFTpoints = number of samples in the msine signals
 % nFreq = number of frequency components (so bandwidth =
@@ -11,8 +11,15 @@ function [t, wmsin] = WindowedMsinGen(numFFTpoints, nFreq, ...
 % sampleRate = sampling frequency (Hz)
 % csvFileName = CSV filename to write data in to use with Veristand
 %               Stimulus Profile
+% amplitudes = (optional) 1 x nFreq vector giving the desired amplitude of
+%              each frequency component. Defaults to equal amplitude (all
+%              ones) at every frequency.
 
-msin = msingen(numFFTpoints, nFreq);
+if nargin < 8 || isempty(amplitudes)
+    amplitudes = ones(1, nFreq);
+end
+
+msin = msingen(numFFTpoints, nFreq, amplitudes);
 
 wmsin = repmat(msin(:), nWindows, 1);
 

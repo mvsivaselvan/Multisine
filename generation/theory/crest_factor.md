@@ -8,11 +8,14 @@ explains why the optimization loop is worth having.
 
 ## Setup
 
-A multisine with `N` equal-amplitude harmonics and random phases is
+A multisine with `N` harmonics and random phases is
 
     x(t) = sum_{k=1}^{N} a_k * cos(2*pi*f_k*t + phi_k)
 
-with `phi_k` i.i.d. uniform on `[0, 2*pi)` and all `a_k` equal.
+with `phi_k` i.i.d. uniform on `[0, 2*pi)`. In general `a_k` is a
+frequency-dependent amplitude-weighting function (`msingen.c`'s `ampv[]`); the
+rest of this note analyzes the special case where all `a_k` are equal, which
+is the simplest and historically the default case.
 
 ## Step 1: the amplitude distribution is approximately Gaussian
 
@@ -47,6 +50,20 @@ built from `N` harmonics has on the order of `N` effectively independent
 peaks over one period. So `M ~= N` = `numFreq`, giving
 
     crest factor ~= sqrt(2 * ln(numFreq))
+
+**Caveat for non-uniform `a_k`:** the `M ~= N` step implicitly assumes every
+harmonic contributes equally to the signal's peak statistics. With a
+frequency-dependent amplitude weighting, that assumption weakens -- a few
+high-amplitude harmonics could dominate the peaks while many low-amplitude
+ones contribute little, so the effective number of independent peaks is no
+longer simply `numFreq`. The formula above should then be treated as a rough
+guide rather than a precise prediction, and the optimization loop's clipping
+schedule (`interpolate_clx` in `msingen.c`) may converge to a different
+steady-state crest factor than it predicts.
+
+**TO-DO:** derive (or empirically characterize) an amplitude-weighted
+generalization of this formula, e.g. in terms of an effective degrees-of-
+freedom measure weighted by `a_k^2` (analogous to an effective bandwidth).
 
 ## Numerical check
 
